@@ -337,10 +337,30 @@ def gestionar_archivo_drive(service, file_path, file_name):
 
 ERRORES_TIENDA = {}  # tienda -> motivo, para el resumen
 
+def tiene_precio(valor):
+    # Los sin precio ya salen del catálogo en el filtro; esto atrapa además un precio que no es número
+    s = limpiar_valor_puro(valor).replace("S/", "").replace(",", "")
+    try:
+        return float(s) > 0
+    except ValueError:
+        return False
+
+def completo(prod):
+    url = prod.get('image_link') or ''
+    ruta = cache_memoria.get(url)
+    foto = cache_laptop.tiene_foto(url, ruta and os.path.exists(ruta))
+    conteo_final['sin_foto'] += not foto
+    conteo_final['sin_precio'] += not tiene_precio(prod.get('Precio Vigente'))
+    return foto and tiene_precio(prod.get('Precio Vigente'))
+
 def procesar_tienda_batch(data, service_drive):
     nombre, grupo = data
     try:
         prods = grupo.to_dict('records')
+        # Sin foto (sin link, sin imagen o con la genérica) o sin precio: al final; el resto en su orden de siempre
+        marca = [completo(p) for p in prods]
+        prods = [p for p, ok in zip(prods, marca) if ok] + [p for p, ok in zip(prods, marca) if not ok]
+        conteo_final['al_final'] += marca.count(False)
         clean = "".join(c for c in str(nombre) if c.isalnum() or c in " _").strip().replace(" ", "_")
         fn = f"LENTO_{clean}.pdf"
         local_path = os.path.join(output_dir, fn)
@@ -604,6 +624,7 @@ except Exception as e:
 
 tienda_links = []
 batch_size = 2 
+conteo_final = Counter()  # productos enviados al final del catálogo en este bloque
 
 for idx, data in enumerate(tiendas_a_procesar):
     try:
@@ -635,6 +656,10 @@ if tienda_links:
     except Exception as e: 
         print(f"!!! Error en escritura final: {e}")
 
+print(f">> Al final del catálogo: {conteo_final['al_final']} productos (sin foto {conteo_final['sin_foto']}, "
+      f"sin precio {conteo_final['sin_precio']}).")
+R.dato(productos_sin_foto=conteo_final['sin_foto'], productos_sin_precio=conteo_final['sin_precio'],
+       productos_al_final=conteo_final['al_final'])
 fallidas = len(tiendas_a_procesar) - len(tienda_links)
 if fallidas:
     print(f"!!! {fallidas} de {len(tiendas_a_procesar)} tiendas de este bloque NO se generaron o subieron. Revisa los errores arriba.")
