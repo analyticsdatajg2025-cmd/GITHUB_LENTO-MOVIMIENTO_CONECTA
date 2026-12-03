@@ -20,6 +20,7 @@ from googleapiclient.http import MediaFileUpload
 from google.oauth2.credentials import Credentials
 from google.oauth2 import service_account
 import resumen as R  # resumen de la ejecución para el monitor de MKT SISTEMA
+import imagenes_feed as IF  # imagen de cada SKU: feed de la web y, si no está, listado_productos
 
 # Cada máquina anota su bloque de tiendas (argumentos inicio fin); la 0 anota además mes e imágenes
 R.iniciar("lento", bloque=f"{sys.argv[1]}-{sys.argv[2]}" if len(sys.argv) > 2 else "0-999")
@@ -428,9 +429,23 @@ df_origen = pd.DataFrame({
 })
 
 # 2. CARGA DE AUXILIARES (Solo para Mapeo de Precios)
+# Imagen de cada SKU: primero el feed de la web (foto vigente, se actualiza a diario) y después
+# listado_productos, sin importar mayúsculas, espacios ni el sufijo -EX (imagenes_feed.py).
 df_lookup = lectura_segura(ss_client, "listado_productos")
-img_dict = df_lookup.set_index('sku')['base_image_path'].to_dict()
-df_origen['image_link'] = df_origen['SKU'].astype(str).str.replace('-EX', '', case=False).map(img_dict).fillna('')
+img_dict = {}
+for sku, img in zip(df_lookup['sku'], df_lookup['base_image_path']):
+    k, img = IF.norm_sku(sku), str(img).strip()
+    if k and img.lower() not in ('', 'nan', 'none') and k not in img_dict:
+        img_dict[k] = img
+feed, origen_feed, error_feed = IF.bajar_feed()
+if feed:
+    print(f">> Feed de la web: {len(feed)} productos con imagen (bajado desde la {origen_feed}).")
+else:
+    print(f"!!! AVISO: no se pudo bajar el feed de la web ({error_feed}). Se usa solo listado_productos.")
+cache_laptop = IF.CacheLaptop(CARPETA_CACHE_LAPTOP)
+eleccion = [IF.elegir(IF.norm_sku(s), feed, img_dict, cache_laptop) for s in df_origen['SKU']]
+df_origen['image_link'] = [u for u, _ in eleccion]
+df_origen['fuente_imagen'] = [f for _, f in eleccion]
 
 # Cargamos TiendasxLista SOLO para saber qué LISTA de precios le toca a cada nombre
 df_txl = lectura_segura(ss_client, "TiendasxLista")
@@ -499,8 +514,13 @@ if inicio == 0:
     # Faltantes = las que no están en la caché que sube la herramienta de la laptop
     sin_cache = sum(1 for u in urls_necesarias
                     if not os.path.exists(os.path.join(CARPETA_CACHE_LAPTOP, hashlib.md5(u.encode()).hexdigest() + ".jpg")))
+    fuentes = Counter(df_final['fuente_imagen'])
+    print(f">> Imagen asignada: feed {fuentes['feed']}, listado_productos {fuentes['listado']}, "
+          f"sin imagen {int((df_final['image_link'] == '').sum())} de {len(df_final)} productos.")
     R.dato(imagenes_total=len(urls_necesarias), imagenes_faltantes=sin_cache,
-           productos_sin_imagen=int((df_final['image_link'] == '').sum()))
+           productos_sin_imagen=int((df_final['image_link'] == '').sum()),
+           feed_ok=bool(feed), feed_productos=len(feed), productos_imagen_feed=fuentes['feed'],
+           productos_imagen_listado=fuentes['listado'])
 
 # [!] ACTUALIZACIÓN DE HOJA MAESTRA (Solo la primera máquina)
 if inicio == 0:

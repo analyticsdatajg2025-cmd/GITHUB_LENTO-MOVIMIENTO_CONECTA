@@ -8,6 +8,7 @@ on:
     branches: [ main ]
     paths: # solo cuando cambia el proceso, no por documentación o herramientas
       - 'generar_flyers.py'
+      - 'imagenes_feed.py'
       - 'requirements.txt'
       - '.github/workflows/generar_flyers_lento.yml'
 
