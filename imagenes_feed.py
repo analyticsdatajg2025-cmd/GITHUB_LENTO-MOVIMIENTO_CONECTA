@@ -104,13 +104,19 @@ class CacheLaptop:
         with open(ruta, "rb") as f:
             return hashlib.md5(f.read()).hexdigest()
 
-    def real(self, url):
-        if not url:
-            return False
+    def _estado(self, url):
+        """None: no está en la caché · True: está, pero es la imagen genérica · False: está y es foto real."""
         if url not in self._memo:
-            h = self._md5(url)
-            self._memo[url] = bool(h) and h not in self.genericas
+            h = self._md5(url) if url else None
+            self._memo[url] = None if h is None else h in self.genericas
         return self._memo[url]
+
+    def real(self, url):
+        return self._estado(url) is False
+
+    def tiene_foto(self, url, disponible):
+        """Para ordenar el catálogo: True si la imagen se va a dibujar (disponible) y no es la genérica."""
+        return bool(disponible) and not es_sin_foto(url) and self._estado(url) is not True
 
 
 def elegir(sku_norm, feed, listado, cache):

@@ -10,6 +10,8 @@ Automatización de catálogos (PDF por tienda) para los productos que tienen len
   (`https://www.lacuracao.pe/media/feed/google_curacao.txt`, foto vigente, se actualiza a diario; si la web corta
   la descarga a GitHub se pide por la nube de MKT SISTEMA) y, si el SKU no está, `listado_productos`. Si la imagen
   de alguna de las dos ya está en la caché de la laptop (y no es la genérica «Estamos preparando la imagen»), se usa esa.
+- **Orden del catálogo de cada tienda**: el de siempre, pero los productos sin foto (sin link, sin imagen o con la
+  genérica) van al final, en el mismo orden entre ellos. Los sin precio no entran al catálogo (filtro de stock y precio).
 - **Salida**: un PDF por tienda en la carpeta de Google Drive `1UzcwDFT…`. Cada tienda conserva siempre
   el mismo archivo (se actualiza por nombre), así el link no cambia: lo usa la página `lacuracao.pe/lm`.
   Los links quedan en la hoja `FLYER_TIENDA` y el detalle filtrado en `Detalle de Inventario`.
