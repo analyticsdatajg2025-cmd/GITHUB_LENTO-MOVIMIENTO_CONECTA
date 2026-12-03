@@ -6,12 +6,16 @@ Automatización de catálogos (PDF por tienda) para los productos que tienen len
   a mano (*Actions → Run workflow*) o al cambiar el script. Reparte las tiendas en 12 máquinas.
 - **Datos** (Google Sheet `1NQdhnPx…`): `Origen Tdas` (inventario por mes), `TiendasxLista`
   (lista de precios de cada tienda), `Promo01/03/04` (precios), `listado_productos` (imagen de cada SKU).
+- **Imagen de cada SKU** (`imagenes_feed.py`, igual en el repo de OBSOLETOS): primero el feed de la web
+  (`https://www.lacuracao.pe/media/feed/google_curacao.txt`, foto vigente, se actualiza a diario; si la web corta
+  la descarga a GitHub se pide por la nube de MKT SISTEMA) y, si el SKU no está, `listado_productos`. Si la imagen
+  de alguna de las dos ya está en la caché de la laptop (y no es la genérica «Estamos preparando la imagen»), se usa esa.
 - **Salida**: un PDF por tienda en la carpeta de Google Drive `1UzcwDFT…`. Cada tienda conserva siempre
   el mismo archivo (se actualiza por nombre), así el link no cambia: lo usa la página `lacuracao.pe/lm`.
   Los links quedan en la hoja `FLYER_TIENDA` y el detalle filtrado en `Detalle de Inventario`.
 - **Mes**: usa las filas de `Origen Tdas` del mes actual. Si aún no se cargó el mes nuevo
   (inicio de mes), usa el último mes cargado y lo avisa en el log.
-- **Imágenes**: lacuracao.pe bloquea las descargas desde GitHub. Las imágenes se descargan desde
+- **Imágenes**: el feed da el *link* de la foto, pero lacuracao.pe sigue bloqueando la *descarga* de las fotos desde GitHub. Las imágenes se descargan desde
   la laptop con la herramienta del repo OBSOLETOS
   (`GITHUB_OBSOLETOS_CONECTA/herramientas/actualizar_imagenes.bat`), que actualiza los dos procesos.
 
